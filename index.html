@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14243a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Emploi du temps universitaire et suivi personnel des présences.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <title>Emploi du temps UA</title>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">UNIVERSITÉ D'ANGERS</p>
+      <h1>Mon emploi du temps</h1>
+      <p id="syncStatus" class="sub">Connexion non configurée</p>
+    </div>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="Paramètres" title="Paramètres">⚙</button>
+  </header>
+
+  <nav class="main-tabs" aria-label="Navigation principale">
+    <button class="tab-btn active" id="tabSchedule" type="button" data-view="scheduleView">Emploi du temps</button>
+    <button class="tab-btn" id="tabHistory" type="button" data-view="historyView">Historique</button>
+    <button class="tab-btn" id="tabFolders" type="button" data-view="foldersView">Dossiers</button>
+  </nav>
+
+  <main>
+    <section id="scheduleView" class="view">
+      <section class="toolbar">
+        <button id="prevWeek" class="nav-btn" type="button" aria-label="Semaine précédente">‹</button>
+        <div class="week-label">
+          <strong id="weekTitle">Cette semaine</strong>
+          <span id="weekRange"></span>
+        </div>
+        <button id="nextWeek" class="nav-btn" type="button" aria-label="Semaine suivante">›</button>
+      </section>
+      <div class="actions">
+        <button id="todayBtn" class="secondary" type="button">Aujourd'hui</button>
+        <button id="refreshBtn" class="primary" type="button">↻ Actualiser</button>
+      </div>
+      <div id="notice" class="notice">Configure l'adresse du serveur dans les paramètres pour afficher ton emploi du temps.</div>
+      <section id="days" class="days" aria-live="polite"></section>
+    </section>
+
+    <section id="historyView" class="view" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow dark-eyebrow">SUIVI PERSONNEL</p>
+          <h2>Historique des cours</h2>
+          <p id="trackingStartLabel" class="muted">Le suivi commencera à ta première validation.</p>
+        </div>
+      </div>
+      <div id="statsSummary" class="stats-grid"></div>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>Historique des séances</h3>
+            <p class="muted">Tu peux corriger une ancienne présence ou absence.</p>
+          </div>
+          <select id="historyFilter" aria-label="Filtrer l'historique">
+            <option value="all">Toutes</option>
+            <option value="absent">Manquées</option>
+            <option value="present">Suivies</option>
+          </select>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </section>
+
+    <section id="foldersView" class="view" hidden>
+      <div class="page-heading folder-heading">
+        <div>
+          <p class="eyebrow dark-eyebrow">CLASSEMENT PERSONNALISÉ</p>
+          <h2>Mes dossiers</h2>
+          <p class="muted">Les dossiers comptent les cours et les heures sans compter deux fois une séance dans les statistiques générales.</p>
+        </div>
+        <button id="createFolderBtn" class="primary" type="button">＋ Créer</button>
+      </div>
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h3>Dossiers automatiques</h3><p class="muted">Créés à partir des matières et des enseignants détectés dans le calendrier.</p></div>
+          <span class="tag tag-blue">Automatique</span>
+        </div>
+        <div id="automaticFolders" class="folder-list"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading">
+          <div><h3>Mes dossiers personnels</h3><p class="muted">Crée tes propres filtres : matière, professeur, remarque, salle, mot-clé…</p></div>
+          <span class="tag tag-green">Personnalisé</span>
+        </div>
+        <div id="customFolders" class="folder-list"></div>
+      </section>
+    </section>
+
+    <footer>
+      Le calendrier est synchronisé avec le Worker Cloudflare. Le suivi des présences et les dossiers sont enregistrés localement sur cet appareil.
+    </footer>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <div class="dialog-head"><h2>Paramètres</h2><button class="close-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <label for="workerUrl">Adresse du Worker Cloudflare</label>
+      <input id="workerUrl" type="url" placeholder="https://mon-emploi-du-temps.xxx.workers.dev" required>
+      <p class="help">Colle l'adresse principale de ton Worker Cloudflare, sans ajouter /calendar. Le lien ICS personnel doit rester dans le secret ICS_URL de Cloudflare, jamais dans GitHub.</p>
+      <div class="dialog-actions"><button type="button" id="cancelSettings" class="secondary">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="folderDialog">
+    <form id="folderForm">
+      <div class="dialog-head"><h2>Créer un dossier</h2><button class="close-btn" type="button" id="closeFolderDialog" aria-label="Fermer">✕</button></div>
+      <label for="folderName">Nom du dossier</label>
+      <input id="folderName" maxlength="60" placeholder="Ex. : Optique" required>
+      <label for="folderField">Filtrer les cours selon</label>
+      <select id="folderField">
+        <option value="subject">Matière</option>
+        <option value="personnel">Professeur / personnel</option>
+        <option value="remarks">Remarques / thème</option>
+        <option value="group">Groupe</option>
+        <option value="category">Catégorie</option>
+        <option value="room">Salle</option>
+        <option value="semester">Semestre</option>
+        <option value="all">N'importe quelle information du cours</option>
+      </select>
+      <label for="folderValue">Contient le texte</label>
+      <input id="folderValue" maxlength="80" placeholder="Ex. : mathématiques ou optique" required>
+      <p class="help">Le dossier se mettra à jour automatiquement dès qu'un cours correspondant est récupéré.</p>
+      <div class="dialog-actions"><button type="button" id="cancelFolder" class="secondary">Annuler</button><button type="submit" class="primary">Créer le dossier</button></div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
